@@ -10,8 +10,9 @@ inject - 基于字典和模板生成文本
 
 """
     print(
-        Template("Hello, {name}! You are {age} years old.")
-        + ("我是Miso，我今年不知道多少岁" - Template("我是{name}，我今年{age}岁"))
+        "我是Miso，我今年不知道多少岁"
+        >> Template("我是{name}，我今年{age}岁"
+        >> Template("Hello, {name}! You are {age} years old.")
     )
     print(
         Template(
@@ -125,11 +126,14 @@ class Template:
             raise KeyError(f"注入模板时，模板中存在未提供的键名{e}")
         return out
 
-    def __rsub__(self, other: str):
-        return self.extract(other)
-
-    def __add__(self, other: dict[str, str]):
-        return self.inject(other)
+    def __rrshift__(self, other: str|dict[str, str]) -> dict[str, str] | str:
+        match other:
+            case str():
+                return self.extract(other)
+            case dict():
+                return self.inject(other)
+            case _:
+                raise TypeError(f"不支持类型{type(other)}")
 
 
 class TemplateTools:
@@ -144,11 +148,12 @@ class TemplateTools:
 
     @staticmethod
     def transform(input_template: Template, output_template: Template, raw: str) -> str:
-        return output_template + (raw - input_template)
+        return raw >> input_template >> output_template
 
 
 if __name__ == "__main__":
     inp_tem = Template("{}我是{name}，我今年{age}岁{}")
     out_tem = Template("Hello, {name}! You are {age} years old.")
-    print(TemplateTools.transform(inp_tem, out_tem, "早上好！我是Miso，我今年不知道多少岁，你好！"))
-    print(inp_tem.extract("早上好！我是Miso，我今年不知道多少岁，你好！"))
+    print(
+        "你好，我是Miso，我今年不知道多少岁" >> inp_tem >> out_tem
+    )

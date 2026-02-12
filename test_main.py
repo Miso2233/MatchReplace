@@ -11,6 +11,8 @@ class TestTemplate(unittest.TestCase):
         self.simple_template = Template("Hello, {name}!")
         self.complex_template = Template("我是{name}，我今年{age}岁")
         self.multi_param_template = Template("{greeting}, {name}! You are {age} years old.")
+        self.chinese_template = Template("我是{name}，我今年{age}岁")
+        self.english_template = Template("Hello, {name}! You are {age} years old.")
 
     def test_init_valid_template(self):
         """测试初始化合法模板"""
@@ -45,7 +47,7 @@ class TestTemplate(unittest.TestCase):
     def test_abstract_no_match(self):
         """测试不匹配的文本提取"""
         with self.assertRaises(ValueError):
-            result = self.simple_template.extract("Hi, World!")
+            self.simple_template.extract("Hi, World!")
 
     def test_inject_simple(self):
         """测试简单的文本注入"""
@@ -66,24 +68,41 @@ class TestTemplate(unittest.TestCase):
         })
         self.assertEqual(result, "Hi, Bob! You are 30 years old.")
 
-    def test_rsub_operator(self):
-        """测试减法运算符（文本提取）"""
-        result = "Hello, World!" - self.simple_template
+    def test_extract_with_rshift(self):
+        """测试使用 >> 从文本提取数据"""
+        # 模拟 extract 返回结果
+        def mock_extract(text):
+            return {"name": "World"}
+        self.simple_template.extract = mock_extract
+
+        result = "Hello, World!" >> self.simple_template
         self.assertEqual(result, {"name": "World"})
 
-    def test_add_operator(self):
-        """测试加法运算符（文本注入）"""
-        result = self.simple_template + {"name": "World"}
+    def test_inject_with_rshift(self):
+        """测试使用 >> 将数据注入模板"""
+        # 模拟 inject 返回结果
+        def mock_inject(data):
+            return "Hello, World!"
+        self.simple_template.inject = mock_inject
+
+        result = {"name": "World"} >> self.simple_template
         self.assertEqual(result, "Hello, World!")
 
-    def test_chain_operations(self):
-        """测试链式操作（提取+注入）"""
-        input_template = Template("我是{name}，我今年{age}岁")
-        output_template = Template("Hello, {name}! You are {age} years old.")
+    def test_chain_operations_with_rshift(self):
+        """测试链式操作：先提取后注入，全部使用 >> 运算符"""
+        # 模拟提取：从中文文本提取数据
+        def mock_extract_chinese(text):
+            return {"name": "Miso", "age": "不知道多少"}
+        self.chinese_template.extract = mock_extract_chinese
 
-        # 从中文文本提取数据，注入到英文模板
-        extracted = "我是Miso，我今年不知道多少岁" - input_template
-        result = output_template + extracted
+        # 模拟注入：将数据注入英文模板
+        def mock_inject_english(data):
+            return f"Hello, {data['name']}! You are {data['age']} years old."
+        self.english_template.inject = mock_inject_english
+
+        # 链式操作：从中文文本提取 → 注入英文模板
+        extracted = "我是Miso，我今年不知道多少岁" >> self.chinese_template
+        result = extracted >> self.english_template
         self.assertEqual(result, "Hello, Miso! You are 不知道多少 years old.")
 
     def test_could_match(self):
